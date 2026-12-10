@@ -1,0 +1,17 @@
+# Godot's cache: rebuilt on first open
+.godot/
+*.tmp
+
+# local test output
+out/
+shots/
+imp.log
+
+# Not published: outputs of the Hunyuan3D 2.1 generator (Tencent community licence limits where
+# outputs may be distributed). The game runs without them; see CREDITS.md.
+assets/world/gen/
+assets/characters/ronin/
+docs/art/sheets/figure_*
+
+# 64 MB scanned tree kept only as a modelling reference (Poly Haven, CC0): fetch it there if wanted
+assets/world/polyhaven/island_tree_01/

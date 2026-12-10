@@ -1,0 +1,507 @@
+class_name RoninLook
+extends RefCounted
+## Dresses the base body as a swordsman of old Japan. Nothing of the cartoon body shows.
+##   the wanderer (you):  wide straw hat, wrapped face, long hair, a dark indigo coat whose back,
+##                        front panels and sleeves are real hanging cloth, crimson scarf, wide pleated
+##                        trousers, two swords through the sash
+##   the retainer (rival): the same hat blackened, laced plate armour (body, shoulders, skirts), a long
+##                        pale ragged cloak
+## Cloth that should flow is simulated (`ClothSim`); cloth that should hold its shape is skinned to the
+## skeleton; plates hang on bones. Surface detail (weave, folds, plate rows, lacing, straw) is cut into
+## the lighting by the shader, so the low sun rakes across it.
+##
+## Everything is authored in the model's rest pose (T-pose; x = the fighter's left, y up, z forward).
+
+const CLOTH := """
+shader_type spatial;
+render_mode cull_disabled;
+uniform vec3 base : source_color = vec3(0.03);
+uniform vec3 accent : source_color = vec3(0.4, 0.03, 0.03);
+uniform vec2 size = vec2(1.0, 1.0);  // metres covered by one unit of UV
+uniform bool solid = false;          // no usable UVs: take the pattern from the rest-pose position
+uniform float folds = 0.0;           // long soft folds running down the cloth
+uniform float weave = 0.0;           // threads
+uniform float pleats = 0.0;          // trousers: pressed folds (count round the leg)
+uniform float lames = 0.0;           // armour: rows of small plates (count down the piece), laced in the accent
+uniform float straw = 0.0;           // hat: ribs and rings of woven straw
+uniform float wraps = 0.0;           // bindings: turns of cloth (count)
+uniform float strands = 0.0;         // hair
+uniform float hem = 0.0;             // how ragged the bottom edge is
+uniform float dust = 0.0;            // road dust toward the bottom
+uniform float rough = 0.9;
+uniform float metal = 0.0;
+uniform float rim = 1.0;
+uniform vec3 rim_col : source_color = vec3(1.0, 0.45, 0.18);
+uniform vec3 sun_dir = vec3(0.0, 0.2, -1.0);
+uniform vec3 flash : source_color = vec3(0.0);
+uniform vec4 wash : source_color = vec4(0.0);
+varying vec3 rest;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+	float v = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.07 + vec2(13.0, 7.0); a *= 0.5; }
+	return v;
+}
+void vertex() { rest = VERTEX; }
+void fragment() {
+	// cloth is seen from both sides: always shade the side that faces the eye
+	if (dot(NORMAL, VIEW) < 0.0) NORMAL = -NORMAL;
+	vec2 uv = UV;
+	vec2 q = solid ? vec2(rest.x + rest.z * 0.8, rest.y) : uv * size;
+	vec3 c = base;
+	float r = rough;
+	float m = metal;
+	float h = 0.0;                       // height in metres, turned into a normal below
+	if (folds > 0.0) {
+		h += folds * 0.020 * fbm(vec2(q.x * 9.0, q.y * 1.6)) + folds * 0.002 * fbm(q * vec2(17.0, 5.0));
+		c *= 0.82 + 0.36 * fbm(q * 3.1);
+	}
+	if (weave > 0.0) {
+		// threads only where a pixel is fine enough to hold them: otherwise they shimmer
+		float near = clamp(1.0 - fwidth(q.x) * 260.0, 0.0, 1.0);
+		h += weave * 0.0004 * noise(q * vec2(180.0, 36.0)) * near;
+		c *= 0.92 + 0.16 * noise(q * vec2(220.0, 30.0));
+	}
+	if (pleats > 0.0) {
+		float f = abs(fract(uv.x * pleats) - 0.5) * 2.0;
+		h += 0.016 * smoothstep(0.0, 1.0, f) * (0.4 + uv.y);
+		c *= 0.62 + 0.5 * smoothstep(0.0, 0.8, f);
+	}
+	if (lames > 0.0) {
+		float row = fract(uv.y * lames);
+		float col = fract(uv.x * size.x * 55.0 + floor(uv.y * lames) * 0.5);
+		// each plate is a small domed scale; rows overlap like tiles
+		float dome = sqrt(max(0.0, 1.0 - pow(abs(col - 0.5) * 2.0, 2.0)));
+		h += 0.0020 * dome + 0.004 * (1.0 - row) + 0.002 * smoothstep(0.92, 1.0, row);
+		c *= 0.75 + 0.35 * dome;
+		// silk lacing through the head of every plate, and a cord along each row
+		float lace = step(row, 0.30) * step(abs(col - 0.5), 0.20) + step(abs(row - 0.34), 0.03);
+		lace = clamp(lace, 0.0, 1.0);
+		c = mix(c, accent, lace);
+		h += 0.002 * lace;
+		r = mix(r, 0.75, lace);
+		m = mix(m, 0.0, lace);
+	}
+	if (straw > 0.0) {
+		float rib = abs(fract(uv.x * 96.0) - 0.5) * 2.0;
+		float ring = abs(fract(uv.y * 34.0 + rib * 0.15) - 0.5) * 2.0;
+		h += 0.0016 * (1.0 - rib * rib) + 0.0008 * (1.0 - ring);
+		c *= 0.66 + 0.34 * (1.0 - rib) * (0.6 + 0.4 * ring);
+		c *= 0.8 + 0.4 * noise(uv * vec2(60.0, 9.0));
+		// weathered: darker rings where rain has sat, a pale sun-bleached crown
+		c *= 0.8 + 0.3 * noise(vec2(uv.y * 9.0, 2.0));
+		if (!FRONT_FACING) c *= 0.22;
+		if (uv.y > 0.985 - 0.02 * noise(vec2(uv.x * 220.0, 1.0))) discard;
+	}
+	if (wraps > 0.0) {
+		float turn = abs(fract(uv.y * wraps + uv.x) - 0.5) * 2.0;
+		h += 0.0045 * turn;
+		c *= 0.7 + 0.4 * turn;
+	}
+	if (strands > 0.0) {
+		float lock = noise(vec2(uv.x * 46.0, 3.0));
+		float fine = noise(vec2(uv.x * 240.0, uv.y * 3.0));
+		if (uv.y > 0.45 + 0.55 * lock) discard;
+		if (fine < 0.18 + uv.y * 0.3) discard;
+		h += 0.002 * fine;
+		c *= 0.6 + 0.8 * fine;
+		r = 0.42;
+	}
+	if (hem > 0.0) {
+		float edge = 1.0 - hem * (0.10 * noise(vec2(uv.x * 9.0, 3.0)) + 0.07 * noise(vec2(uv.x * 37.0, 9.0)) + 0.03 * noise(vec2(uv.x * 140.0, 5.0)));
+		if (uv.y > edge) discard;
+		// threadbare just above the tear
+		float thin = smoothstep(edge - 0.06, edge, uv.y);
+		if (thin * noise(uv * size * vec2(60.0, 25.0)) > 0.55) discard;
+	}
+	if (dust > 0.0) {
+		float low = smoothstep(0.45, 1.0, uv.y) * (0.5 + 0.5 * fbm(q * 5.0));
+		c = mix(c, vec3(0.20, 0.14, 0.09) * (0.4 + dot(base, vec3(1.5))), low * dust);
+	}
+	// height to normal (no texture needed, so it stays sharp at any distance)
+	vec3 dpx = dFdx(VERTEX);
+	vec3 dpy = dFdy(VERTEX);
+	float dhx = dFdx(h);
+	float dhy = dFdy(h);
+	vec3 r1 = cross(dpy, NORMAL);
+	vec3 r2 = cross(NORMAL, dpx);
+	float det = dot(dpx, r1);
+	vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+	NORMAL = normalize(abs(det) * NORMAL - grad);
+	ALBEDO = mix(c, wash.rgb, wash.a * 0.35);
+	ROUGHNESS = r;
+	METALLIC = m;
+	SPECULAR = 0.4;
+	// the edge of the figure that faces the sun catches fire
+	vec3 nw = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	float toward = smoothstep(-0.35, 0.55, dot(nw, sun_dir));
+	EMISSION = flash * vec3(0.30, 0.22, 0.16) + rim_col * fres * toward * rim * 0.5;
+}
+"""
+
+static var _shader: Shader
+
+
+static func mat(base: Color, params := {}) -> ShaderMaterial:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = CLOTH
+	var m := ShaderMaterial.new()
+	m.shader = _shader
+	m.set_shader_parameter("base", base)
+	m.set_shader_parameter("sun_dir", Meadow.sun_dir())
+	for key: String in params:
+		m.set_shader_parameter(key, params[key])
+	return m
+
+
+## Returns {"mats": every material, for flash and wash}.
+static func dress(model: Node3D, sk: Skeleton3D, rival: bool) -> Dictionary:
+	var coat := Color(0.050, 0.046, 0.050) if rival else Color(0.022, 0.034, 0.062)       # undercoat / indigo
+	var under := Color(0.032, 0.030, 0.034) if rival else Color(0.034, 0.028, 0.030)
+	var trouser := Color(0.040, 0.038, 0.044) if rival else Color(0.026, 0.024, 0.028)
+	var accent := Color(0.52, 0.46, 0.34) if rival else Color(0.46, 0.030, 0.022)         # bone silk / crimson
+	var straw := Color(0.10, 0.075, 0.05) if rival else Color(0.46, 0.34, 0.17)
+	var mats: Array[ShaderMaterial] = []
+
+	# --- the body underneath: wrapped dark, no face, no hair
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.name in ["Face", "Hair"]:
+			mi.visible = false
+			continue
+		var m := mat(under, {"solid": true, "folds": 0.5, "weave": 1.0})
+		for s in mi.mesh.get_surface_count():
+			mi.set_surface_override_material(s, m)
+		mats.append(m)
+
+	var skin := sk.create_skin_from_rest_transforms()
+	var coat_m := mat(coat, {"folds": 1.0, "weave": 1.0, "size": Vector2(0.6, 0.6)})
+	var hakama_m := mat(trouser, {"pleats": 11.0, "folds": 0.6, "weave": 1.0, "dust": 0.8, "size": Vector2(1.0, 0.95)})
+	var wrap_m := mat(under.lightened(0.04), {"wraps": 9.0, "weave": 1.0, "size": Vector2(0.25, 0.25)})
+	var hood_m := mat(under, {"solid": true, "folds": 1.0, "weave": 1.0})
+	var hat_m := mat(straw, {"straw": 1.0, "rough": 0.7, "rim": 1.4})
+	var sash_m := mat(accent.darkened(0.2), {"wraps": 4.0, "weave": 1.0, "size": Vector2(0.9, 0.1)})
+	var plate_m := mat(Color(0.014, 0.013, 0.016), {"lames": 1.0, "accent": accent, "rough": 0.26, "metal": 0.55, "size": Vector2(0.2, 0.05)})
+	mats.append_array([coat_m, hakama_m, wrap_m, hood_m, hat_m, sash_m, plate_m])
+
+	# --- wide pleated trousers and close sleeves, skinned so they move with the limbs
+	for sx: float in [1.0, -1.0]:
+		var side := "Left" if sx > 0.0 else "Right"
+		var hips := sk.find_bone("Hips")
+		var up := sk.find_bone(side + "UpperLeg")
+		var low := sk.find_bone(side + "LowerLeg")
+		var rings := [
+			[Vector3(0.080 * sx, 1.09, 0.005), 0.122, 0.128, [[hips, 1.0]]],
+			[Vector3(0.088 * sx, 1.00, 0.005), 0.132, 0.140, [[hips, 0.8], [up, 0.2]]],
+			[Vector3(0.096 * sx, 0.90, 0.005), 0.142, 0.152, [[hips, 0.35], [up, 0.65]]],
+			[Vector3(0.100 * sx, 0.78, 0.005), 0.150, 0.164, [[up, 1.0]]],
+			[Vector3(0.100 * sx, 0.67, 0.005), 0.156, 0.174, [[up, 0.75], [low, 0.25]]],
+			[Vector3(0.098 * sx, 0.57, 0.002), 0.162, 0.182, [[up, 0.35], [low, 0.65]]],
+			[Vector3(0.095 * sx, 0.46, 0.000), 0.170, 0.192, [[low, 1.0]]],
+			[Vector3(0.091 * sx, 0.33, -0.004), 0.182, 0.204, [[low, 1.0]]],
+			[Vector3(0.087 * sx, 0.21, -0.008), 0.194, 0.216, [[low, 1.0]]],
+			[Vector3(0.085 * sx, 0.13, -0.010), 0.200, 0.222, [[low, 1.0]]]]
+		_skinned(sk, skin, _tube(rings, Vector3.RIGHT, Vector3.BACK, 44, 0.07), hakama_m)
+		var chest := sk.find_bone("UpperChest")
+		var arm := sk.find_bone(side + "UpperArm")
+		var fore := sk.find_bone(side + "LowerArm")
+		var hand := sk.find_bone(side + "Hand")
+		var sleeve := [
+			[Vector3(0.09 * sx, 1.455, 0.0), 0.088, 0.082, [[chest, 0.6], [arm, 0.4]]],
+			[Vector3(0.15 * sx, 1.450, 0.0), 0.086, 0.078, [[chest, 0.2], [arm, 0.8]]],
+			[Vector3(0.22 * sx, 1.445, 0.0), 0.084, 0.074, [[arm, 1.0]]],
+			[Vector3(0.30 * sx, 1.438, 0.003), 0.088, 0.074, [[arm, 0.85], [fore, 0.15]]],
+			[Vector3(0.37 * sx, 1.432, 0.006), 0.094, 0.076, [[arm, 0.5], [fore, 0.5]]],
+			[Vector3(0.44 * sx, 1.424, 0.010), 0.102, 0.078, [[arm, 0.15], [fore, 0.85]]],
+			[Vector3(0.52 * sx, 1.414, 0.014), 0.112, 0.080, [[fore, 1.0]]]]
+		_skinned(sk, skin, _tube(sleeve, Vector3.UP, Vector3.BACK, 28, 0.0), coat_m)
+		# bound forearm and the back of the hand
+		var bind := [
+			[Vector3(0.41 * sx, 1.440, 0.012), 0.050, 0.050, [[fore, 1.0]]],
+			[Vector3(0.50 * sx, 1.440, 0.018), 0.046, 0.046, [[fore, 1.0]]],
+			[Vector3(0.59 * sx, 1.440, 0.024), 0.040, 0.038, [[fore, 1.0]]],
+			[Vector3(0.645 * sx, 1.440, 0.028), 0.036, 0.030, [[fore, 0.4], [hand, 0.6]]]]
+		_skinned(sk, skin, _tube(bind, Vector3.UP, Vector3.BACK, 16, 0.0), wrap_m)
+		# shin wrap under the trouser hem
+		var foot := sk.find_bone(side + "Foot")
+		var shin := [
+			[Vector3(0.062 * sx, 0.30, 0.0), 0.062, 0.066, [[low, 1.0]]],
+			[Vector3(0.055 * sx, 0.20, -0.012), 0.052, 0.056, [[low, 1.0]]],
+			[Vector3(0.050 * sx, 0.11, -0.022), 0.046, 0.052, [[low, 0.6], [foot, 0.4]]]]
+		_skinned(sk, skin, _tube(shin, Vector3.RIGHT, Vector3.BACK, 16, 0.0), wrap_m)
+
+	# --- sash, knotted at the front
+	var belt := [
+		[Vector3(0, 1.150, 0.004), 0.158, 0.128, [[sk.find_bone("Spine"), 1.0]]],
+		[Vector3(0, 1.105, 0.004), 0.162, 0.132, [[sk.find_bone("Hips"), 0.5], [sk.find_bone("Spine"), 0.5]]],
+		[Vector3(0, 1.060, 0.004), 0.160, 0.130, [[sk.find_bone("Hips"), 1.0]]]]
+	_skinned(sk, skin, _tube(belt, Vector3.RIGHT, Vector3.BACK, 36, 0.012), sash_m)
+
+	# --- head: wrapped to the eyes, scarf piled at the neck, wide hat
+	var hood := SphereMesh.new()
+	hood.radius = 0.110
+	hood.height = 0.245
+	hood.radial_segments = 32
+	hood.rings = 16
+	_hang(sk, "Head", hood, Transform3D(Basis.IDENTITY, Vector3(0, 1.690, 0.012)), hood_m)
+	var scarf_m := mat(accent.darkened(0.35) if not rival else under.lightened(0.05), {"folds": 1.6, "weave": 1.0, "size": Vector2(0.9, 0.12)})
+	mats.append(scarf_m)
+	for i in 3:
+		var coil := TorusMesh.new()
+		coil.inner_radius = 0.070 + i * 0.012
+		coil.outer_radius = 0.128 + i * 0.022
+		coil.rings = 40
+		coil.ring_segments = 14
+		var tilt := Basis.from_euler(Vector3(0.16 - i * 0.14, i * 1.3, 0.10 * (i - 1)))
+		_hang(sk, "Neck" if i < 2 else "UpperChest", coil, Transform3D(tilt.scaled(Vector3(1.0, 0.62, 0.92)), Vector3(0, 1.585 - i * 0.034, 0.004)), scarf_m)
+	_hang(sk, "Head", _hat(), Transform3D(Basis(Vector3.RIGHT, 0.11), Vector3(0, 1.762, -0.004)), hat_m)
+	var cord_m := mat(accent.darkened(0.3), {"wraps": 30.0, "size": Vector2(0.02, 0.3)})
+	mats.append(cord_m)
+	for sx: float in [1.0, -1.0]:
+		var cord := CylinderMesh.new()
+		cord.top_radius = 0.0035
+		cord.bottom_radius = 0.0035
+		cord.height = 0.23
+		cord.radial_segments = 6
+		_hang(sk, "Head", cord, Transform3D(Basis(Vector3.BACK, sx * 0.62) * Basis(Vector3.RIGHT, 0.20), Vector3(0.105 * sx, 1.700, 0.035)), cord_m)
+
+	# --- two swords through the sash (the long one is drawn; its scabbard is set by the skin)
+	var short := Katana.scabbard(accent)
+	var saya_dir := Vector3(0.30, 0.22, 0.93).normalized()
+	var saya_x := Vector3.UP.cross(saya_dir).normalized()
+	var hip_att := BoneAttachment3D.new()
+	sk.add_child(hip_att)
+	hip_att.bone_name = "Hips"
+	hip_att.add_child(short)
+	short.transform = sk.get_bone_global_rest(sk.find_bone("Hips")).affine_inverse() * (Transform3D(Basis(saya_x, saya_dir.cross(saya_x), saya_dir), Vector3(0.125, 1.085, 0.135)) * Transform3D(Basis(Vector3.UP, PI).scaled(Vector3(0.9, 0.9, 0.62)), Vector3.ZERO))
+	var grip := CylinderMesh.new()
+	grip.top_radius = 0.016
+	grip.bottom_radius = 0.018
+	grip.height = 0.17
+	grip.radial_segments = 10
+	var grip_m := mat(Color(0.02, 0.02, 0.024), {"wraps": 12.0, "accent": accent, "size": Vector2(0.1, 0.17)})
+	mats.append(grip_m)
+	var grip_at := Vector3(0.125, 1.085, 0.135) + saya_dir * 0.11
+	_hang(sk, "Hips", grip, Transform3D(Basis(saya_x, saya_dir, saya_x.cross(saya_dir)), grip_at), grip_m)
+
+	# --- cloth that flows
+	var cloths: Array[ClothSim] = []
+	if rival:
+		_armour(sk, skin, plate_m)
+		# a long pale cloak, worn to rags at the hem
+		var cloak_m := mat(Color(0.30, 0.25, 0.19), {"folds": 1.4, "weave": 1.0, "hem": 1.0, "dust": 0.6, "size": Vector2(1.2, 1.25), "rim": 1.5})
+		mats.append(cloak_m)
+		var cloak := ClothSim.make(sk, _arc(sk, 11, 0.215, 1.478, -0.098), 1.22, 17, 2.1, Vector3(0, -1, -0.25), cloak_m)
+		cloak.wind_gain = 1.25
+		cloths.append(cloak)
+	else:
+		# the coat: its back, hanging from the shoulders to the knee, and two front panels
+		var tail_m := mat(coat, {"folds": 1.2, "weave": 1.0, "hem": 0.35, "dust": 0.7, "size": Vector2(0.9, 1.0), "rim": 1.3})
+		mats.append(tail_m)
+		var tail := ClothSim.make(sk, _arc(sk, 11, 0.205, 1.476, -0.092), 0.98, 15, 1.75, Vector3(0, -1, -0.12), tail_m)
+		tail.wind_gain = 0.9
+		cloths.append(tail)
+		for sx: float in [1.0, -1.0]:
+			var side := "Left" if sx > 0.0 else "Right"
+			var pins := []
+			for i in 4:
+				var u := float(i) / 3.0
+				pins.append([side + "Shoulder" if i >= 2 else "UpperChest", Vector3((0.055 + 0.125 * u) * sx, 1.478 - 0.02 * u, 0.075 - 0.035 * u)])
+			var front := ClothSim.make(sk, pins, 0.80, 11, 1.25, Vector3(0, -1, 0.10), tail_m)
+			front.wind_gain = 0.5
+			cloths.append(front)
+		# scarf ends and hair, streaming
+		var end_m := mat(accent, {"folds": 1.0, "weave": 1.0, "hem": 0.6, "size": Vector2(0.14, 0.7), "rim": 1.6})
+		mats.append(end_m)
+		for sx: float in [1.0, -1.0]:
+			var pins := []
+			for i in 4:
+				pins.append(["Neck", Vector3((0.02 + i * 0.022) * sx, 1.56, -0.095)])
+			var scarf_end := ClothSim.make(sk, pins, 0.62 if sx > 0.0 else 0.46, 11, 1.5, Vector3(0, -1, -0.5), end_m)
+			scarf_end.wind_gain = 1.7
+			scarf_end.damping = 0.975
+			cloths.append(scarf_end)
+		var hair_m := mat(Color(0.012, 0.010, 0.012), {"strands": 1.0, "rough": 0.45, "size": Vector2(0.2, 0.5), "rim": 2.0})
+		mats.append(hair_m)
+		var locks := []
+		for i in 6:
+			var a := lerpf(-1.25, 1.25, float(i) / 5.0)
+			locks.append(["Head", Vector3(sin(a) * 0.098, 1.70, -cos(a) * 0.095 + 0.01)])
+		var hair := ClothSim.make(sk, locks, 0.52, 10, 1.15, Vector3(0, -1, -0.3), hair_m)
+		hair.wind_gain = 1.5
+		cloths.append(hair)
+	# sleeves: the deep hanging part, pinned along the underside of each arm
+	var bag_m := mat(coat, {"folds": 1.3, "weave": 1.0, "hem": 0.2, "size": Vector2(0.45, 0.4), "rim": 1.2})
+	mats.append(bag_m)
+	for sx: float in [1.0, -1.0]:
+		var side := "Left" if sx > 0.0 else "Right"
+		var pins := []
+		for i in 6:
+			var u := float(i) / 5.0
+			pins.append([side + ("UpperArm" if u < 0.5 else "LowerArm"), Vector3(lerpf(0.15, 0.545, u) * sx, 1.375 - 0.02 * u, 0.0)])
+		var bag := ClothSim.make(sk, pins, 0.20 if rival else 0.34, 7, 1.0, Vector3(0, -1, 0), bag_m)
+		bag.wind_gain = 0.6
+		cloths.append(bag)
+	# the body the cloth lies against
+	for c in cloths:
+		c.collide("Chest", Vector3(0, 1.06, -0.005), Vector3(0, 1.40, -0.005), 0.132)
+		c.collide("UpperChest", Vector3(-0.13, 1.44, 0.0), Vector3(0.13, 1.44, 0.0), 0.085)
+		c.collide("Hips", Vector3(-0.07, 0.98, 0.0), Vector3(0.07, 0.98, 0.0), 0.165)
+		c.collide("Head", Vector3(0, 1.66, 0.01), Vector3(0, 1.72, 0.01), 0.118)
+		for sx: float in [1.0, -1.0]:
+			var side := "Left" if sx > 0.0 else "Right"
+			c.collide(side + "UpperLeg", Vector3(0.10 * sx, 0.96, 0.0), Vector3(0.10 * sx, 0.58, 0.0), 0.175)
+			c.collide(side + "LowerLeg", Vector3(0.095 * sx, 0.58, 0.0), Vector3(0.09 * sx, 0.18, 0.0), 0.215)
+	return {"mats": mats}
+
+
+## Pins along the shoulder line, round the back of the neck: left shoulder tip to right shoulder tip.
+static func _arc(_sk: Skeleton3D, count: int, half_width: float, height: float, back: float) -> Array:
+	var pins := []
+	for i in count:
+		var u := float(i) / float(count - 1) * 2.0 - 1.0        # -1 right .. 1 left
+		var x := -u * half_width
+		var bone := "UpperChest"
+		if absf(u) > 0.62:
+			bone = "LeftShoulder" if x > 0.0 else "RightShoulder"
+		# high and back behind the neck, falling to the shoulder tips and a little forward
+		pins.append([bone, Vector3(x, height - 0.035 * u * u, back + 0.085 * u * u)])
+	return pins
+
+
+## Laced plate armour: a body of rows, big shoulder guards, and skirts of hanging plates.
+static func _armour(sk: Skeleton3D, skin: Skin, plate_m: ShaderMaterial) -> void:
+	var body_m := plate_m.duplicate() as ShaderMaterial
+	body_m.set_shader_parameter("lames", 8.0)
+	body_m.set_shader_parameter("size", Vector2(1.0, 0.4))
+	var spine := sk.find_bone("Spine")
+	var chest := sk.find_bone("Chest")
+	var upper := sk.find_bone("UpperChest")
+	var rings := [
+		[Vector3(0, 1.440, 0.004), 0.176, 0.132, [[upper, 1.0]]],
+		[Vector3(0, 1.380, 0.004), 0.180, 0.138, [[upper, 0.7], [chest, 0.3]]],
+		[Vector3(0, 1.310, 0.004), 0.176, 0.138, [[chest, 1.0]]],
+		[Vector3(0, 1.240, 0.004), 0.170, 0.134, [[chest, 0.5], [spine, 0.5]]],
+		[Vector3(0, 1.170, 0.004), 0.166, 0.132, [[spine, 1.0]]]]
+	_skinned(sk, skin, _tube(rings, Vector3.RIGHT, Vector3.BACK, 40, 0.0), body_m)
+	for sx: float in [1.0, -1.0]:
+		var side := "Left" if sx > 0.0 else "Right"
+		# shoulder guard: six curved rows stepping down the upper arm
+		for i in 6:
+			var lame := _lame(0.235 - i * 0.006, 0.058, 0.115, 0.012)
+			var b := Basis(Vector3(0, 0, -sx), Vector3(-sx, 0, 0), Vector3(0, 1, 0)) * Basis(Vector3.RIGHT, -0.12 - i * 0.045)
+			var at := Vector3((0.105 + i * 0.047) * sx, 1.560 - i * 0.006 - i * i * 0.003, 0.0)
+			_hang(sk, side + "UpperArm", lame, Transform3D(b, at), plate_m)
+	# skirts: seven hanging panels of four rows each
+	for i in 7:
+		var a := lerpf(-2.7, 2.7, float(i) / 6.0)
+		var out := Vector3(sin(a) * 0.168, 0.0, cos(a) * 0.138)
+		for row in 4:
+			var lame := _lame(0.125 + row * 0.008, 0.066, 0.20, 0.010)
+			var b := Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -0.16 - row * 0.03)
+			_hang(sk, "Hips", lame, Transform3D(b, Vector3(0, 1.055 - row * 0.058, 0.004) + out * (1.0 + row * 0.07)), plate_m)
+
+
+## One row of armour: a strip curved about the vertical, hanging down from the origin, facing +Z,
+## its lower edge turned out.
+static func _lame(width: float, height: float, radius: float, lip: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var across := 14
+	var profile := [[0.0, 0.0], [height * 0.55, 0.004], [height * 0.9, 0.003], [height, lip]]
+	for j in profile.size():
+		for i in across + 1:
+			var a := (float(i) / across - 0.5) * width / radius
+			var bulge: float = profile[j][1]
+			st.set_uv(Vector2(float(i) / across, float(j) / (profile.size() - 1)))
+			st.add_vertex(Vector3(sin(a) * (radius + bulge), -float(profile[j][0]), cos(a) * (radius + bulge) - radius))
+	for j in profile.size() - 1:
+		for i in across:
+			var a := j * (across + 1) + i
+			var b := a + across + 1
+			for idx: int in [a, b, a + 1, a + 1, b, b + 1]:
+				st.add_index(idx)
+	st.generate_normals()
+	return st.commit()
+
+
+## The hat: a wide shallow cone, slightly hollow-sided, with a small peak.
+static func _hat() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var profile := [[0.0, 0.215], [0.012, 0.196], [0.030, 0.168], [0.075, 0.136], [0.14, 0.100], [0.21, 0.066], [0.28, 0.038], [0.345, 0.016], [0.405, 0.0], [0.412, -0.004]]
+	var sides := 96
+	for j in profile.size():
+		for i in sides + 1:
+			var a := TAU * i / sides
+			var rad: float = profile[j][0]
+			st.set_uv(Vector2(float(i) / sides, rad / 0.412))
+			st.add_vertex(Vector3(cos(a) * rad, profile[j][1], sin(a) * rad))
+	for j in profile.size() - 1:
+		for i in sides:
+			var a := j * (sides + 1) + i
+			var b := a + sides + 1
+			for idx: int in [a, a + 1, b, a + 1, b + 1, b]:
+				st.add_index(idx)
+	st.generate_normals()
+	return st.commit()
+
+
+## Hangs a mesh on a bone, given where it sits in the model's rest pose.
+static func _hang(sk: Skeleton3D, bone: String, mesh: Mesh, rest_xf: Transform3D, material: Material) -> MeshInstance3D:
+	var att := BoneAttachment3D.new()
+	sk.add_child(att)
+	att.bone_name = bone
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = material
+	mi.transform = sk.get_bone_global_rest(sk.find_bone(bone)).affine_inverse() * rest_xf
+	att.add_child(mi)
+	return mi
+
+
+static func _skinned(sk: Skeleton3D, skin: Skin, mesh: Mesh, material: Material) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.skin = skin
+	mi.material_override = material
+	sk.add_child(mi)
+	mi.skeleton = NodePath("..")
+
+
+## A tube through `rings`: each [centre, radius along u, radius along v, [[bone, weight], ...]].
+## `ripple` folds the wall in and out (pleats), more toward the last ring.
+static func _tube(rings: Array, u: Vector3, v: Vector3, sides: int, ripple: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in rings.size():
+		var ring: Array = rings[r]
+		var bones := PackedInt32Array([0, 0, 0, 0])
+		var weights := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+		var bw: Array = ring[3]
+		for k in bw.size():
+			bones[k] = int(bw[k][0])
+			weights[k] = float(bw[k][1])
+		for i in sides + 1:
+			var a := TAU * i / sides
+			var fold := 1.0 + ripple * (1.0 if i % 2 == 0 else -1.0) * float(r) / rings.size()
+			st.set_uv(Vector2(float(i) / sides, float(r) / (rings.size() - 1)))
+			st.set_bones(bones)
+			st.set_weights(weights)
+			st.add_vertex((ring[0] as Vector3) + (u * cos(a) * float(ring[1]) + v * sin(a) * float(ring[2])) * fold)
+	for r in rings.size() - 1:
+		for i in sides:
+			var a := r * (sides + 1) + i
+			var b := a + sides + 1
+			for idx: int in [a, b, a + 1, a + 1, b, b + 1]:
+				st.add_index(idx)
+	st.generate_normals()
+	return st.commit()

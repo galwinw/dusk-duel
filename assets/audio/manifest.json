@@ -1,0 +1,527 @@
+{
+ "clash": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "clash_01.wav",
+    "seconds": 0.73
+   },
+   {
+    "channels": 1,
+    "file": "clash_02.wav",
+    "seconds": 0.859
+   },
+   {
+    "channels": 1,
+    "file": "clash_03.wav",
+    "seconds": 0.678
+   },
+   {
+    "channels": 1,
+    "file": "clash_04.wav",
+    "seconds": 0.777
+   },
+   {
+    "channels": 1,
+    "file": "clash_05.wav",
+    "seconds": 0.821
+   },
+   {
+    "channels": 1,
+    "file": "clash_06.wav",
+    "seconds": 0.85
+   },
+   {
+    "channels": 1,
+    "file": "clash_07.wav",
+    "seconds": 0.694
+   }
+  ],
+  "loop": false
+ },
+ "clash_heavy": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "clash_heavy_01.wav",
+    "seconds": 1.026
+   },
+   {
+    "channels": 1,
+    "file": "clash_heavy_02.wav",
+    "seconds": 1.14
+   },
+   {
+    "channels": 1,
+    "file": "clash_heavy_03.wav",
+    "seconds": 1.11
+   }
+  ],
+  "loop": false
+ },
+ "clash_parry": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "clash_parry_01.wav",
+    "seconds": 1.54
+   },
+   {
+    "channels": 1,
+    "file": "clash_parry_02.wav",
+    "seconds": 1.622
+   },
+   {
+    "channels": 1,
+    "file": "clash_parry_03.wav",
+    "seconds": 1.522
+   },
+   {
+    "channels": 1,
+    "file": "clash_parry_04.wav",
+    "seconds": 1.481
+   }
+  ],
+  "loop": false
+ },
+ "cloth": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "cloth_01.wav",
+    "seconds": 0.352
+   },
+   {
+    "channels": 1,
+    "file": "cloth_02.wav",
+    "seconds": 0.406
+   },
+   {
+    "channels": 1,
+    "file": "cloth_03.wav",
+    "seconds": 0.284
+   },
+   {
+    "channels": 1,
+    "file": "cloth_04.wav",
+    "seconds": 0.308
+   },
+   {
+    "channels": 1,
+    "file": "cloth_05.wav",
+    "seconds": 0.281
+   }
+  ],
+  "loop": false
+ },
+ "far_bell": {
+  "files": [
+   {
+    "channels": 2,
+    "file": "far_bell_01.wav",
+    "seconds": 10.048
+   },
+   {
+    "channels": 2,
+    "file": "far_bell_02.wav",
+    "seconds": 10.048
+   }
+  ],
+  "loop": false
+ },
+ "far_knock": {
+  "files": [
+   {
+    "channels": 2,
+    "file": "far_knock_01.wav",
+    "seconds": 0.713
+   },
+   {
+    "channels": 2,
+    "file": "far_knock_02.wav",
+    "seconds": 0.933
+   },
+   {
+    "channels": 2,
+    "file": "far_knock_03.wav",
+    "seconds": 0.946
+   }
+  ],
+  "loop": false
+ },
+ "glass": {
+  "files": [
+   {
+    "channels": 2,
+    "file": "glass_01.wav",
+    "seconds": 1.016
+   },
+   {
+    "channels": 2,
+    "file": "glass_02.wav",
+    "seconds": 0.948
+   },
+   {
+    "channels": 2,
+    "file": "glass_03.wav",
+    "seconds": 1.083
+   }
+  ],
+  "loop": false
+ },
+ "hit_cut": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "hit_cut_01.wav",
+    "seconds": 0.465
+   },
+   {
+    "channels": 1,
+    "file": "hit_cut_02.wav",
+    "seconds": 0.421
+   },
+   {
+    "channels": 1,
+    "file": "hit_cut_03.wav",
+    "seconds": 0.4
+   },
+   {
+    "channels": 1,
+    "file": "hit_cut_04.wav",
+    "seconds": 0.43
+   },
+   {
+    "channels": 1,
+    "file": "hit_cut_05.wav",
+    "seconds": 0.427
+   }
+  ],
+  "loop": false
+ },
+ "hit_heavy": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "hit_heavy_01.wav",
+    "seconds": 1.473
+   },
+   {
+    "channels": 1,
+    "file": "hit_heavy_02.wav",
+    "seconds": 1.49
+   },
+   {
+    "channels": 1,
+    "file": "hit_heavy_03.wav",
+    "seconds": 1.494
+   }
+  ],
+  "loop": false
+ },
+ "hit_touch": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "hit_touch_01.wav",
+    "seconds": 0.187
+   },
+   {
+    "channels": 1,
+    "file": "hit_touch_02.wav",
+    "seconds": 0.205
+   },
+   {
+    "channels": 1,
+    "file": "hit_touch_03.wav",
+    "seconds": 0.189
+   },
+   {
+    "channels": 1,
+    "file": "hit_touch_04.wav",
+    "seconds": 0.181
+   }
+  ],
+  "loop": false
+ },
+ "loop_ambience": {
+  "files": [
+   {
+    "channels": 2,
+    "file": "loop_ambience.wav",
+    "seconds": 48.0
+   }
+  ],
+  "loop": true
+ },
+ "loop_fire": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "loop_fire.wav",
+    "seconds": 6.0
+   }
+  ],
+  "loop": true
+ },
+ "loop_music": {
+  "files": [
+   {
+    "channels": 2,
+    "file": "loop_music.wav",
+    "seconds": 64.0
+   }
+  ],
+  "loop": true
+ },
+ "round_intro": {
+  "files": [
+   {
+    "channels": 2,
+    "file": "round_intro.wav",
+    "seconds": 1.021
+   }
+  ],
+  "loop": false
+ },
+ "round_resume": {
+  "files": [
+   {
+    "channels": 2,
+    "file": "round_resume.wav",
+    "seconds": 0.545
+   }
+  ],
+  "loop": false
+ },
+ "round_start": {
+  "files": [
+   {
+    "channels": 2,
+    "file": "round_start.wav",
+    "seconds": 2.346
+   }
+  ],
+  "loop": false
+ },
+ "scrape": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "scrape_01.wav",
+    "seconds": 0.588
+   },
+   {
+    "channels": 1,
+    "file": "scrape_02.wav",
+    "seconds": 0.542
+   },
+   {
+    "channels": 1,
+    "file": "scrape_03.wav",
+    "seconds": 0.569
+   },
+   {
+    "channels": 1,
+    "file": "scrape_04.wav",
+    "seconds": 0.587
+   }
+  ],
+  "loop": false
+ },
+ "step": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "step_01.wav",
+    "seconds": 0.157
+   },
+   {
+    "channels": 1,
+    "file": "step_02.wav",
+    "seconds": 0.156
+   },
+   {
+    "channels": 1,
+    "file": "step_03.wav",
+    "seconds": 0.157
+   },
+   {
+    "channels": 1,
+    "file": "step_04.wav",
+    "seconds": 0.143
+   },
+   {
+    "channels": 1,
+    "file": "step_05.wav",
+    "seconds": 0.152
+   },
+   {
+    "channels": 1,
+    "file": "step_06.wav",
+    "seconds": 0.163
+   },
+   {
+    "channels": 1,
+    "file": "step_07.wav",
+    "seconds": 0.152
+   }
+  ],
+  "loop": false
+ },
+ "sting_defeat": {
+  "files": [
+   {
+    "channels": 2,
+    "file": "sting_defeat.wav",
+    "seconds": 6.665
+   }
+  ],
+  "loop": false
+ },
+ "sting_round_lost": {
+  "files": [
+   {
+    "channels": 2,
+    "file": "sting_round_lost.wav",
+    "seconds": 2.747
+   }
+  ],
+  "loop": false
+ },
+ "sting_round_won": {
+  "files": [
+   {
+    "channels": 2,
+    "file": "sting_round_won.wav",
+    "seconds": 2.388
+   }
+  ],
+  "loop": false
+ },
+ "sting_victory": {
+  "files": [
+   {
+    "channels": 2,
+    "file": "sting_victory.wav",
+    "seconds": 6.014
+   }
+  ],
+  "loop": false
+ },
+ "ui_confirm": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "ui_confirm.wav",
+    "seconds": 0.581
+   }
+  ],
+  "loop": false
+ },
+ "ui_pause": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "ui_pause.wav",
+    "seconds": 0.458
+   }
+  ],
+  "loop": false
+ },
+ "ui_tick": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "ui_tick.wav",
+    "seconds": 0.09
+   }
+  ],
+  "loop": false
+ },
+ "whoosh_heavy": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "whoosh_heavy_01.wav",
+    "seconds": 0.527
+   },
+   {
+    "channels": 1,
+    "file": "whoosh_heavy_02.wav",
+    "seconds": 0.529
+   },
+   {
+    "channels": 1,
+    "file": "whoosh_heavy_03.wav",
+    "seconds": 0.474
+   },
+   {
+    "channels": 1,
+    "file": "whoosh_heavy_04.wav",
+    "seconds": 0.48
+   }
+  ],
+  "loop": false
+ },
+ "whoosh_light": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "whoosh_light_01.wav",
+    "seconds": 0.25
+   },
+   {
+    "channels": 1,
+    "file": "whoosh_light_02.wav",
+    "seconds": 0.259
+   },
+   {
+    "channels": 1,
+    "file": "whoosh_light_03.wav",
+    "seconds": 0.246
+   },
+   {
+    "channels": 1,
+    "file": "whoosh_light_04.wav",
+    "seconds": 0.211
+   },
+   {
+    "channels": 1,
+    "file": "whoosh_light_05.wav",
+    "seconds": 0.201
+   }
+  ],
+  "loop": false
+ },
+ "whoosh_medium": {
+  "files": [
+   {
+    "channels": 1,
+    "file": "whoosh_medium_01.wav",
+    "seconds": 0.345
+   },
+   {
+    "channels": 1,
+    "file": "whoosh_medium_02.wav",
+    "seconds": 0.328
+   },
+   {
+    "channels": 1,
+    "file": "whoosh_medium_03.wav",
+    "seconds": 0.319
+   },
+   {
+    "channels": 1,
+    "file": "whoosh_medium_04.wav",
+    "seconds": 0.329
+   },
+   {
+    "channels": 1,
+    "file": "whoosh_medium_05.wav",
+    "seconds": 0.316
+   }
+  ],
+  "loop": false
+ }
+}
