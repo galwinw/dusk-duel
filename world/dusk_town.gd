@@ -10,6 +10,7 @@ extends RefCounted
 ## Shapes come from `RoofBuilder`, `HouseBuilder`, `TreeBuilder`, batched per chunk by `TownGeo`.
 ## Nothing here has collision. `-- --townstats` prints counts.
 
+static var terrace := 7.5     # half the side of the terrace the fight stands on (the test yard widens it)
 const DROP := 10.0          # how far below the terrace the waterside streets lie
 
 const SKY := """
@@ -604,8 +605,8 @@ func _lens_and_shadows() -> void:
 func _terrace() -> void:
 	var geo := TownGeo.new()
 	var floor_mat := TownMats.variant("paving", {"use_vertex_tint": false, "tint": Color(0.56, 0.62, 0.90), "rough_mul": 0.5, "macro": 0.55, "moss": 0.30})
-	var e := 7.5
-	var fi := 6.9
+	var e := terrace
+	var fi := e - 0.6
 	geo.quad("floor", Vector3(-fi, 0, fi), Vector3(fi, 0, fi), Vector3(fi, 0, -fi), Vector3(-fi, 0, -fi), Vector2(-fi, fi), Vector2(fi, fi), Vector2(fi, -fi), Vector2(-fi, -fi), Color.WHITE)
 	# a border of long stone slabs round the paving (still flat, y = 0)
 	for k in 4:
@@ -613,9 +614,9 @@ func _terrace() -> void:
 		geo.quad("kerb", bx * Vector3(-e, 0, -fi), bx * Vector3(e, 0, -fi), bx * Vector3(e, 0, -e), bx * Vector3(-e, 0, -e) if false else bx * Vector3(-e, 0, -e), Vector2(-e, 0), Vector2(e, 0), Vector2(e, 0.6), Vector2(-e, 0.6), Color.WHITE)
 	# the keep it stands on: fitted stone, a broader foot, a band under the roof skirt
 	var grey := Color(0.85, 0.85, 0.88)
-	geo.box("stone", Transform3D(Basis.IDENTITY, Vector3(0, -DROP * 0.5 - 0.01, 0)), Vector3(15.0, DROP, 15.0), grey, 15)
-	geo.box("stone", Transform3D(Basis.IDENTITY, Vector3(0, -DROP + 2.0, 0)), Vector3(16.6, 4.0, 16.6), grey, 31)
-	geo.box("brick", Transform3D(Basis.IDENTITY, Vector3(0, -2.3, 0)), Vector3(15.5, 0.5, 15.5), grey, 31 | 32)
+	geo.box("stone", Transform3D(Basis.IDENTITY, Vector3(0, -DROP * 0.5 - 0.01, 0)), Vector3(e * 2.0, DROP, e * 2.0), grey, 15)
+	geo.box("stone", Transform3D(Basis.IDENTITY, Vector3(0, -DROP + 2.0, 0)), Vector3(e * 2.0 + 1.6, 4.0, e * 2.0 + 1.6), grey, 31)
+	geo.box("brick", Transform3D(Basis.IDENTITY, Vector3(0, -2.3, 0)), Vector3(e * 2.0 + 0.5, 0.5, e * 2.0 + 0.5), grey, 31 | 32)
 	# a tiled skirt roof just under the parapet, so the nearest thing past the edge is real roof
 	RoofBuilder.roof(geo, "roof_glazed", Transform3D(Basis.IDENTITY, Vector3(0, -1.75, 0)), e + 2.5, e + 2.5, 11.0, {"cut": 2.75, "lift": 0.55, "col": Color(0.30, 0.42, 0.66), "rows": 5, "aw": e, "bw": e, "thick": 0.2})
 	# parapet: a low wall under a tile coping, stone posts at the corners
@@ -642,7 +643,7 @@ func _terrace() -> void:
 	# piers break the long run of the parapet; a stone lantern burns on each corner
 	for k in 4:
 		var bx := Basis(Vector3.UP, k * PI * 0.5)
-		for along: float in [-3.75, 0.0, 3.75]:
+		for along: float in [-e * 0.5, 0.0, e * 0.5]:
 			geo.box("stone", Transform3D(bx, bx * Vector3(along, 0.36, -pe)), Vector3(0.50, 0.72, 0.50), grey, 15)
 			geo.box("stone", Transform3D(bx, bx * Vector3(along, 0.76, -pe)), Vector3(0.62, 0.10, 0.62), grey, 31)
 		var corner: Vector3 = bx * Vector3(pe, 0.0, -pe)

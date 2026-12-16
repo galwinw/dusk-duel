@@ -98,6 +98,7 @@ const KINDS := ["direct", "shift", "feint", "thrust", "answer", "punish", "beat"
 const RESPITE := [1.2, 0.8, 0.5]      # health mode, by level: after its own blow lands, no new attack begins for this long
 const RUN_SEEN := 1.2          # health mode: two of their strikes seen less than this apart belong to one run of cuts
 
+var edge := EDGE                # (the yard is wider: set by it)
 var idx := 1                   # which fighter it plays (only used to sort out heard events)
 var level := 1
 var cfg: Dictionary
@@ -614,7 +615,7 @@ func _space(x: W.Inp, me: GridSwordsman, gap: float, wide: bool) -> void:
 			x.ward = false         # walking in from far off: no need to creep
 	elif gap < near:
 		x.move.y = -1.0
-		if Vector2(me.pos.x, me.pos.z).length() > EDGE:
+		if Vector2(me.pos.x, me.pos.z).length() > edge:
 			x.move = Vector2(_side, 0.0)       # the edge is behind: circle, do not back up
 
 
@@ -884,7 +885,7 @@ func _attack(me: GridSwordsman, x: W.Inp, dt: float, gap: float, rule: int) -> v
 			stand = minf(stand, maxf(gap, LAUNCH))      # it is already close: no walking off to show it
 		if _thrust and not _quick:
 			launch = minf(launch, LAUNCH)               # a thrust has no long step in it
-		var edge := Vector2(me.pos.x, me.pos.z).length() > EDGE
+		var edge := Vector2(me.pos.x, me.pos.z).length() > edge
 		if not _showing and not _quick and not _after_feint and kind in ["direct", "shift", "feint", "thrust"] and _heed(gap):
 			# they show a stance of their own: their cut is coming. Not now: guard.
 			_say("  held back: they show a stance")

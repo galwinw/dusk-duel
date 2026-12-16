@@ -105,6 +105,9 @@ so capture the log and grep it for `SCRIPT ERROR`.
   shows every attack first; `LEVELS` table; spec `docs/design/spec_rival_ai.md`). `grid/rival_test.gd`: `--ai-test`.
 - `grid/bout.gd`, `grid/bout_hud.gd`: the bout in both modes; `grid/drill.gd`: the practice lessons.
   Tests: `bout_test.gd`, `health_test.gd`, `parry_test.gd`, `drill_test.gd`.
+- `yard/yard.gd` (branch `yard`): the test yard, one against several: lock switching, the flank rule, hobble, the three
+  papers and their forms (wall, decoy, root). `yard/yard_test.gd`: `--yard-test`; `--yard-sim=N --p0=master [--noforms]
+  [--flank=0|1|2] [--enemies=N]` measures who wins. Its rules and numbers: the last section of `docs/devlog.md`.
 - `game/session.gd` (`Session`): what the hub chose and the way between hub and duel.
 - `hub/`: the home screen, a walkable court (`hub.gd`, `hub_court.gd`, `hub_player.gd`, `hub_ui.gd`,
   `hub_settings.gd`, `hub_test.gd`, `hub_e2e.gd`). It loads nothing from `grid/` until a fight starts.

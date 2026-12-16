@@ -1285,3 +1285,34 @@ where their sword will go (a ring: no direction given, straight back).
 - After its own parry the grip is firm wherever the sword is taken for `QUICK` (0.55 s): no loose grip from a long drag
   or from going against its own push (`sure`). Speed against the push is still slow. The one-step exchange table is
   unchanged by it.
+
+## The test yard: one against several (2026-12-15, branch `yard`)
+
+The owner wants the game to grow past the duel (teams, later a 5 v 5), with the duel as what happens whenever two
+fighters lock onto each other. Before any map: what does a fight of more than two need? `yard/yard.gd`
+(`play_yard.bat`, `res://yard/yard.tscn`) is the test bed. The terrace is widened to 24 m (`DuskTown.terrace`),
+everything inside a locked pair is the duel unchanged (NEAR rule, the health mode's damage).
+
+- **Lock.** Q locks on / switches to the next enemy, R lets go. An attack always goes at the fighter you are locked
+  onto. Unlocked you run at 6.3 m/s (enemies close a long gap at 4.8), the mouse turns the view, the sword does nothing.
+- **A blow from the side** (from somebody you are not locked onto) cannot be guarded: FLANK x its damage (F9: 100 / 50 /
+  25 %, default 50) and only a stumble. Unlocked, a blow in the back does all of it. Nobody can be hit twice in the
+  same moment (the health mode's mercy), so two enemies cannot land together.
+- **Hobbled.** A heavy cut from the one you are fighting pins its victim for 3 s: it guards and cuts, it cannot move.
+- **Papers.** Three slips, written at the start (WALL, DECOY, ROOT). A written one is used with its number (the sword
+  is busy 0.3 s). An empty one is written unlocked: its number, then hold left and draw three cells: a row = WALL, a
+  column = ROOT, a diagonal = DECOY.
+- **Forms.** WALL: 6 m of ink for 7 s between you and the enemy you are not fighting (never across the line to the one
+  you are); nobody walks or cuts through it, enemies walk round. ROOT: the one you are locked onto (unlocked: the one you
+  look at, within 10 m) cannot move for 3.5 s. DECOY: a copy stands where you stood and you slip back; everybody after
+  you goes for it for 4 s or until a blade touches it.
+
+Measured (`--yard-sim=20`, the computer playing you at MASTER, standing and duelling, never running or rewriting a
+paper; enemies NOVICE): against ONE it wins 20 / 20 in 35 s with 90 health left. Against TWO without papers: 0 / 20 at
+100 % flank damage, 2 / 20 at 50 %, 5 / 20 at 25 %. With the three papers used once each: 3 / 20 at 50 %, 8 / 20 at
+25 %. Reading: standing and duelling one of two is lost whatever the flank number, because killing one takes half a
+minute and the other cuts from the side every few seconds; three single-use papers buy about 15 s of that. What a
+person adds (running, keeping one enemy behind the other, rewriting papers) is not in these numbers.
+
+Checks: `--yard-test` (40 cases; in `run_checks.sh` as 4j). Not done: nothing here was played by hand; enemies do not
+use papers, do not coordinate and do not run away; no online play.

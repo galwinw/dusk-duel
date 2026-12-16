@@ -119,6 +119,12 @@ pass=$(grep -c "^PASS" "$LOGS/drills.log"); fail=$(grep -c "^FAIL" "$LOGS/drills
 [ $code = 0 ] && [ "$fail" = 0 ] && [ "$pass" -ge 18 ] && grep -q "^drill test: 0 failed" "$LOGS/drills.log"; result $? "practice lessons and menu" "exit=$code pass=$pass fail=$fail"
 grep "^FAIL" "$LOGS/drills.log"
 
+# 4j. the test yard: one against several (lock, flank, hobble, papers and forms), through its own tick (2026-12-15)
+godot yard 300 res://yard/yard.tscn -- --yard-test; code=$?
+pass=$(grep -c "^PASS" "$LOGS/yard.log"); fail=$(grep -c "^FAIL" "$LOGS/yard.log")
+[ $code = 0 ] && [ "$fail" = 0 ] && [ "$pass" -ge 38 ] && grep -q "^yard test: 0 failed" "$LOGS/yard.log"; result $? "test yard: one against several" "exit=$code pass=$pass fail=$fail"
+grep "^FAIL" "$LOGS/yard.log"
+
 # 4g. the round trip with both real scenes: the hub starts a health fight (its own test hooks walk the figure to the dark gate
 #     and enter), the duel walks out by itself (DUEL_LEAVE_AT: an environment variable, since any flag of the duel's makes the hub
 #     send the run straight on to the duel), and three seconds later the hub's reporter says which scene is running. It must be

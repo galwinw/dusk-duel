@@ -124,6 +124,8 @@ class Inp:
 var pos := Vector3.ZERO
 var vel := Vector3.ZERO
 var grounded := true
+var arena := ARENA             # radial limit of where this fighter may stand (the yard is wider than the terrace)
+var run_mul := 1.0             # the yard: a fighter that is not locked onto anybody runs, this much faster
 var jumps := 0
 var dash_t := 0.0
 var dash_cool := 0.0
@@ -260,7 +262,7 @@ func _body(inp: Inp, toward: Vector3, left: Vector3, dt: float) -> void:
 			vel.x *= 0.45
 			vel.z *= 0.45
 	else:
-		var speed := RUN * (0.6 if mode == WARD else 1.0) * (0.3 if (mode == OPEN or stumble > 0.0) else 1.0)
+		var speed := RUN * run_mul * (0.6 if mode == WARD else 1.0) * (0.3 if (mode == OPEN or stumble > 0.0) else 1.0)
 		speed *= 0.7 if inp.move.y < -0.1 else (0.85 if absf(inp.move.x) > 0.1 and inp.move.y < 0.1 else 1.0)   # backing off and circling are slower
 		var grip := 10.0 if grounded else 3.0
 		vel.x = lerpf(vel.x, wish.x * speed, clampf(grip * dt, 0.0, 1.0))
@@ -279,8 +281,8 @@ func _body(inp: Inp, toward: Vector3, left: Vector3, dt: float) -> void:
 		jumps = 0
 		air_dash = false
 	var flat := Vector2(pos.x, pos.z)
-	if flat.length() > ARENA:
-		flat = flat.normalized() * ARENA
+	if flat.length() > arena:
+		flat = flat.normalized() * arena
 		pos.x = flat.x
 		pos.z = flat.y
 
